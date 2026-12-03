@@ -308,7 +308,7 @@ export default function WorkspacePage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="mx-auto h-full max-w-6xl space-y-6 overflow-y-auto">
         <Skeleton className="h-12 w-48" />
         <div className="grid gap-4 md:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
@@ -325,7 +325,7 @@ export default function WorkspacePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto h-full max-w-6xl space-y-6 overflow-y-auto">
       <MogePageHeader
         title="工作台"
         description="查看近期创作概览，快速进入常用工作区"

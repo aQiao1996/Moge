@@ -137,16 +137,12 @@ catalogs:
     '@radix-ui/react-scroll-area': ^1.2.10
     '@radix-ui/react-tabs': ^1.1.13
 
-ignoredBuiltDependencies:
-  - '@scarf/scarf'
-  - bcrypt
-
-onlyBuiltDependencies:
-  - '@nestjs/core'
-  - '@prisma/client'
-  - '@prisma/engines'
-  - '@tailwindcss/oxide'
-  - prisma
-  - protobufjs
-  - sharp
-  - unrs-resolver
+allowBuilds:
+  '@nestjs/core': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  '@scarf/scarf': true
+  '@tailwindcss/oxide': true
+  prisma: true
+  protobufjs: true
+  unrs-resolver: true
