@@ -84,6 +84,8 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
         {
           duration: 500,
           easing: 'ease-in-out',
+          // 保持动画末态，避免收缩完成后旧层回退为完整可见导致闪烁
+          fill: 'forwards',
           pseudoElement: toDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
         }
       );
