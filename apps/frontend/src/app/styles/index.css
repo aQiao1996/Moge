@@ -148,13 +148,13 @@ input:-webkit-autofill:active {
   mix-blend-mode: normal;
 }
 
-/* 确保旧视图和新视图都可见 */
+/* 确保旧视图和新视图都可见；层序由 JS 按扩散/收缩方向动态切换 */
 ::view-transition-old(root) {
-  z-index: 1;
+  z-index: var(--moge-vt-old-z, 1);
 }
 
 ::view-transition-new(root) {
-  z-index: 2;
+  z-index: var(--moge-vt-new-z, 2);
 }
 
 /* 禁用默认的淡入淡出动画 */

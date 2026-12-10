@@ -32,13 +32,15 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
   /**
    * 处理主题切换
    * 在light和dark主题之间切换,system主题视为light
-   * 使用 View Transitions API 实现圆形扩散动画
+   * 使用 View Transitions API 实现圆形扩散/收缩动画
    */
   const handleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    // system 主题按亮色处理，让切换判断与动画方向共用同一个目标主题
+    const nextTheme = theme === 'light' || theme === 'system' ? 'dark' : 'light';
+
     // 检查浏览器是否支持 View Transitions API
     if (!document.startViewTransition) {
-      // 不支持则直接切换
-      setTheme(theme === 'light' || theme === 'system' ? 'dark' : 'light');
+      setTheme(nextTheme);
       return;
     }
 
@@ -52,9 +54,16 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
       Math.max(y, window.innerHeight - y)
     );
 
+    // 切暗时新主题从小圆扩散到大圆；切亮时旧主题从大圆收缩回点击处
+    const toDark = nextTheme === 'dark';
+
+    // 调整两层快照的叠放顺序：扩散时新层在上，收缩时旧层在上
+    document.documentElement.style.setProperty('--moge-vt-old-z', toDark ? '1' : '2');
+    document.documentElement.style.setProperty('--moge-vt-new-z', toDark ? '2' : '1');
+
     // 启动 View Transition
     const transition = document.startViewTransition(() => {
-      setTheme(theme === 'light' || theme === 'system' ? 'dark' : 'light');
+      setTheme(nextTheme);
     });
 
     // 等待 transition 准备就绪后执行动画
@@ -65,15 +74,17 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
         setThemeAnim('');
       }, 250);
 
-      // 圆形扩散动画 - 统一使用 new(root) 从小圆扩散到大圆
+      // 扩散作用在新层、收缩作用在旧层，保证动画结束后露出的是目标主题
       document.documentElement.animate(
         {
-          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
+          clipPath: toDark
+            ? [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+            : [`circle(${endRadius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`],
         },
         {
           duration: 500,
           easing: 'ease-in-out',
-          pseudoElement: '::view-transition-new(root)',
+          pseudoElement: toDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
         }
       );
     });
