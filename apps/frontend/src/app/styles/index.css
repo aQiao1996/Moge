@@ -141,20 +141,34 @@ input:-webkit-autofill:active {
 }
 
 /* --- View Transitions API 主题切换动画 --- */
-/* 为根元素设置 view-transition-name */
+/* 收尾时把两层 z-index 归位，避免 clipPath 末态残留在同名伪元素上 */
+@keyframes moge-vt-keep-alive {
+  100% {
+    z-index: -1;
+  }
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation: moge-vt-keep-alive 500ms linear forwards;
   mix-blend-mode: normal;
 }
 
-/* 确保旧视图和新视图都可见；层序由 JS 按扩散/收缩方向动态切换 */
-::view-transition-old(root) {
-  z-index: var(--moge-vt-old-z, 1);
+/* 层序由主题 class 决定：切暗时新层在上扩散，切亮时旧层在上收缩 */
+html.dark::view-transition-old(root) {
+  z-index: 1;
 }
 
-::view-transition-new(root) {
-  z-index: var(--moge-vt-new-z, 2);
+html.dark::view-transition-new(root) {
+  z-index: 999;
+}
+
+html:not(.dark)::view-transition-old(root) {
+  z-index: 999;
+}
+
+html:not(.dark)::view-transition-new(root) {
+  z-index: 1;
 }
 
 /* 禁用默认的淡入淡出动画 */

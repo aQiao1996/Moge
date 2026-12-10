@@ -38,8 +38,9 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
     // system 主题按亮色处理，让切换判断与动画方向共用同一个目标主题
     const nextTheme = theme === 'light' || theme === 'system' ? 'dark' : 'light';
 
-    // 检查浏览器是否支持 View Transitions API
-    if (!document.startViewTransition) {
+    // 浏览器不支持 View Transitions，或用户偏好减少动效时，直接切换主题
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || prefersReducedMotion) {
       setTheme(nextTheme);
       return;
     }
@@ -54,17 +55,21 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
       Math.max(y, window.innerHeight - y)
     );
 
-    // 切暗时新主题从小圆扩散到大圆；切亮时旧主题从大圆收缩回点击处
+    // 切暗时新层从小圆扩散到大圆；切亮时旧层从大圆收缩回点击处
     const toDark = nextTheme === 'dark';
 
-    // 调整两层快照的叠放顺序：扩散时新层在上，收缩时旧层在上
-    document.documentElement.style.setProperty('--moge-vt-old-z', toDark ? '1' : '2');
-    document.documentElement.style.setProperty('--moge-vt-new-z', toDark ? '2' : '1');
+    // 快照捕获前禁用元素自身的颜色过渡，避免把过渡中间态拍进快照
+    const disableTransition = document.createElement('style');
+    disableTransition.textContent = '* { transition: none !important; }';
+    document.head.appendChild(disableTransition);
 
-    // 启动 View Transition
+    // 启动 View Transition；层序与收尾由 CSS 的 z-index 动画接管
     const transition = document.startViewTransition(() => {
       setTheme(nextTheme);
     });
+
+    const restoreTransition = () => disableTransition.remove();
+    void transition.finished.then(restoreTransition, restoreTransition);
 
     // 等待 transition 准备就绪后执行动画
     void transition.ready.then(() => {
@@ -74,7 +79,7 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
         setThemeAnim('');
       }, 250);
 
-      // 扩散作用在新层、收缩作用在旧层，保证动画结束后露出的是目标主题
+      // 扩散作用在新层、收缩作用在旧层；不设置 fill，末态由 CSS 翻层保证
       document.documentElement.animate(
         {
           clipPath: toDark
@@ -84,8 +89,6 @@ export default function AuthSetting({ isAbsolute = true }: AuthSettingProps) {
         {
           duration: 500,
           easing: 'ease-in-out',
-          // 保持动画末态，避免收缩完成后旧层回退为完整可见导致闪烁
-          fill: 'forwards',
           pseudoElement: toDark ? '::view-transition-new(root)' : '::view-transition-old(root)',
         }
       );
