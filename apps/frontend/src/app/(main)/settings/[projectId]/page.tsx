@@ -68,6 +68,8 @@ import {
 import dayjs from '@/lib/dayjs';
 import { toast } from 'sonner';
 import MogeConfirmPopover from '@/app/components/MogeConfirmPopover';
+import { useDictStore } from '@/stores/dictStore';
+import { getDictLabel } from '@/app/(main)/outline/utils/dictUtils';
 import type {
   AIProviderValue,
   AiContextLengthStrategyValue,
@@ -199,6 +201,14 @@ export default function ProjectSettingsPage() {
   const router = useRouter();
   const projectId = Number(params.projectId);
   const [project, setProject] = useState<Project | null>(null);
+
+  // 项目类型存字典 value，展示需转中文
+  const { novelTypes, fetchNovelTypes } = useDictStore();
+
+  useEffect(() => {
+    void fetchNovelTypes();
+  }, [fetchNovelTypes]);
+
   const [settings, setSettings] = useState<ProjectSettings>(emptySettings);
   const [aiConfig, setAiConfig] = useState<ProjectAiConfig | null>(null);
   const [promptPresets, setPromptPresets] = useState<AiPromptPreset[]>([]);
@@ -816,7 +826,7 @@ export default function ProjectSettingsPage() {
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {project.type}
+                {getDictLabel(novelTypes, project.type)}
               </Badge>
               <span className="text-sm text-[var(--moge-text-muted)]">
                 创建于 {dayjs(project.createdAt).format('YYYY-MM-DD')}
@@ -1190,9 +1200,11 @@ export default function ProjectSettingsPage() {
                               {getScopeLabel(preset.scope)}
                             </Badge>
                           </div>
-                          <p className="mt-1 truncate text-xs text-[var(--moge-text-muted)]">
-                            {preset.code}
-                          </p>
+                          {preset.description && (
+                            <p className="mt-1 truncate text-xs text-[var(--moge-text-muted)]">
+                              {preset.description}
+                            </p>
+                          )}
                         </div>
                         <Button
                           variant="outline"
@@ -1232,13 +1244,7 @@ export default function ProjectSettingsPage() {
                               <Badge variant="outline" className="text-xs">
                                 {getScopeLabel(preset.scope)}
                               </Badge>
-                              <Badge variant="outline" className="text-xs">
-                                v{preset.latestVersion}
-                              </Badge>
                             </div>
-                            <p className="mt-1 truncate text-xs text-[var(--moge-text-muted)]">
-                              {preset.code}
-                            </p>
                           </div>
                           <div className="flex flex-shrink-0 items-center gap-2">
                             <Badge variant={preset.isEnabled ? 'default' : 'outline'}>
@@ -1346,7 +1352,7 @@ export default function ProjectSettingsPage() {
                     <SelectContent>
                       {managedPromptPresets.map((preset) => (
                         <SelectItem key={preset.id} value={String(preset.id)}>
-                          {preset.name} · {getScopeLabel(preset.scope)} · v{preset.latestVersion}
+                          {preset.name} · {getScopeLabel(preset.scope)}
                         </SelectItem>
                       ))}
                     </SelectContent>

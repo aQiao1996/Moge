@@ -480,9 +480,6 @@ export default function DictionaryCategoryPage() {
           )}
           {scopeLabels[scope]}
         </Badge>
-        <Badge variant="outline" className="text-xs">
-          v{item.version ?? 1}
-        </Badge>
         {shareStatus && shareStatus !== 'PRIVATE' && (
           <Badge variant={shareStatus === 'SHARED' ? 'default' : 'secondary'} className="text-xs">
             {shareStatusLabels[shareStatus]}
@@ -512,9 +509,6 @@ export default function DictionaryCategoryPage() {
                 {item.isEnabled ? '启用' : '禁用'}
               </Badge>
               {renderScopeBadges(item)}
-              <code className="rounded border bg-[var(--moge-bg)] px-2 py-1 text-xs text-[var(--moge-text-muted)]">
-                {item.value}
-              </code>
             </div>
             {item.description && (
               <p className="mb-3 text-sm text-[var(--moge-text-sub)]">{item.description}</p>
@@ -776,9 +770,6 @@ export default function DictionaryCategoryPage() {
                         <span className="font-medium text-[var(--moge-text-main)]">
                           {version.label}
                         </span>
-                        <code className="rounded bg-[var(--moge-bg)] px-2 py-1 text-xs">
-                          {version.value}
-                        </code>
                       </div>
                       <span className="text-xs text-[var(--moge-text-muted)]">
                         {dayjs(version.createdAt).format('YYYY-MM-DD HH:mm')}

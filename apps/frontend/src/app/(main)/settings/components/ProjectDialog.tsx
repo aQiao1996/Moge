@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ControllerRenderProps, FieldPath } from 'react-hook-form';
 
 import { Plus } from 'lucide-react';
@@ -19,6 +19,8 @@ import { MogeFormSelect } from '@/app/components/MogeFormSelect';
 import { MogeMultiSelect } from '@/app/components/MogeMultiSelect';
 import { Button } from '@/components/ui/button';
 import { getSettingsLibrary, type SettingItem } from '@/api/settings.api';
+import { useDictStore } from '@/stores/dictStore';
+import { getDictLabel } from '@/app/(main)/outline/utils/dictUtils';
 
 interface ProjectDialogProps {
   mode: 'create' | 'edit';
@@ -28,26 +30,6 @@ interface ProjectDialogProps {
   onOpenChange?: (open: boolean) => void;
   onSubmit?: (values: CreateProjectValues | UpdateProjectValues) => Promise<void>;
 }
-
-/**
- * 项目类型选项配置
- * 定义了小说项目可选的类型列表
- */
-const projectTypeOptions = [
-  { value: '玄幻', label: '玄幻' },
-  { value: '仙侠', label: '仙侠' },
-  { value: '都市', label: '都市' },
-  { value: '历史', label: '历史' },
-  { value: '科幻', label: '科幻' },
-  { value: '武侠', label: '武侠' },
-  { value: '军事', label: '军事' },
-  { value: '游戏', label: '游戏' },
-  { value: '竞技', label: '竞技' },
-  { value: '悬疑', label: '悬疑' },
-  { value: '轻小说', label: '轻小说' },
-  { value: '短篇', label: '短篇' },
-  { value: '其他', label: '其他' },
-];
 
 /**
  * 设定库数据类型定义
@@ -80,6 +62,33 @@ export default function ProjectDialog({
   onSubmit,
 }: ProjectDialogProps) {
   const isEditMode = mode === 'edit';
+
+  const { novelTypes, fetchNovelTypes } = useDictStore();
+
+  useEffect(() => {
+    void fetchNovelTypes();
+  }, [fetchNovelTypes]);
+
+  /**
+   * 项目类型选项
+   * 直接取自字典 novel_types（value 为存储值，label 为展示文案），
+   * 避免在前端硬编码类型列表导致与字典不同步
+   */
+  const projectTypeOptions = useMemo(() => {
+    const options = novelTypes
+      .filter((type) => type.isEnabled)
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((type) => ({ value: type.value, label: type.label }));
+
+    // 编辑历史数据时，若项目已存的类型不在字典中，补一项以免下拉框空着、保存时丢值
+    const currentType = item?.type;
+    if (currentType && !options.some((option) => option.value === currentType)) {
+      options.unshift({ value: currentType, label: getDictLabel(novelTypes, currentType) });
+    }
+
+    return options;
+  }, [novelTypes, item?.type]);
 
   const [settingsLibrary, setSettingsLibrary] = useState<SettingsLibraryData>({
     characters: [],
@@ -257,7 +266,7 @@ export default function ProjectDialog({
         />
       );
     },
-    [settingsOptions, loadingSettings]
+    [settingsOptions, loadingSettings, projectTypeOptions]
   );
 
   /**

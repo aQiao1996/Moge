@@ -134,7 +134,9 @@ const DEFAULT_MANUSCRIPT_AI_CONFIG: ManuscriptAiConfig = {
   provider: 'openai_compatible',
   model: process.env.OPENAI_COMPATIBLE_MODEL || 'gpt-5.2',
   temperature: 0.6,
-  maxTokens: 2000,
+  // 未配置项目级 AI 配置时的兜底值，可用 OPENAI_COMPATIBLE_MAX_TOKENS 覆盖。
+  // 注意：思考型模型会先消耗思考 token，兜底值过小会导致正文为空。
+  maxTokens: Number.parseInt(process.env.OPENAI_COMPATIBLE_MAX_TOKENS ?? '', 10) || 2000,
   enableCharacterContext: true,
   enableSystemContext: true,
   enableWorldContext: true,

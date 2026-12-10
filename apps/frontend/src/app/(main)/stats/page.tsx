@@ -18,6 +18,7 @@ import {
 import { getUserStats, type UserStats } from '@/api/manuscripts.api';
 import { getAiUsageOverview, type WorkspaceAiUsageOverview } from '@/api/workspace.api';
 import MogePageHeader from '@/app/components/MogePageHeader';
+import { getAiJobStatusConfig, getAiProviderLabel, getAiTaskLabel } from '@/lib/ai-labels';
 
 export default function StatsPage() {
   const [stats, setStats] = useState<UserStats | null>(null);
@@ -478,10 +479,10 @@ export default function StatsPage() {
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-[var(--moge-text-main)]">
-                        {record.projectName ?? '未关联项目'} · {record.taskType}
+                        {record.projectName ?? '未关联项目'} · {getAiTaskLabel(record.taskType)}
                       </p>
                       <p className="mt-1 text-xs text-[var(--moge-text-muted)]">
-                        {record.provider} / {record.model}
+                        {getAiProviderLabel(record.provider)} / {record.model}
                       </p>
                     </div>
                     <div className="flex flex-shrink-0 items-center gap-3 text-right">
@@ -490,12 +491,10 @@ export default function StatsPage() {
                       </span>
                       <span
                         className={`rounded-md px-2 py-1 text-xs ${
-                          record.status === 'SUCCESS'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-red-50 text-red-700'
+                          getAiJobStatusConfig(record.status).className
                         }`}
                       >
-                        {record.status}
+                        {getAiJobStatusConfig(record.status).label}
                       </span>
                     </div>
                   </div>

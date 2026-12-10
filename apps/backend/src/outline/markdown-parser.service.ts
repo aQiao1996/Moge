@@ -35,11 +35,19 @@ export class MarkdownParserService {
   private readonly NUMBER_PATTERN = '[０-９0-9一二三四五六七八九十百千万１-９1-9]+';
 
   // 常用正则模式
-  private readonly VOLUME_PATTERN = new RegExp(`^第${this.NUMBER_PATTERN}卷\\s*(.+?)(?:<.*>)?$`);
-  private readonly CHAPTER_PATTERN = new RegExp(`^第${this.NUMBER_PATTERN}章\\s*(.+?)(?:<.*>)?$`);
-  private readonly SCENE_PATTERN = new RegExp(`^场景${this.NUMBER_PATTERN}(.*)$`);
-  private readonly SCENE_STRONG_PATTERN = new RegExp(`^场景${this.NUMBER_PATTERN}$`);
-  private readonly SCENE_REPLACE_PATTERN = new RegExp(`^\\*\\*场景${this.NUMBER_PATTERN}\\*\\*：?`);
+  // 注意：数字与量词之间允许空白，模型常见输出为「第 1 卷 初入死域」「场景 1」，
+  // 若不允许空白会导致整份大纲解析出 0 卷 0 章。
+  private readonly VOLUME_PATTERN = new RegExp(
+    `^第\\s*${this.NUMBER_PATTERN}\\s*卷\\s*(.+?)(?:<.*>)?$`
+  );
+  private readonly CHAPTER_PATTERN = new RegExp(
+    `^第\\s*${this.NUMBER_PATTERN}\\s*章\\s*(.+?)(?:<.*>)?$`
+  );
+  private readonly SCENE_PATTERN = new RegExp(`^场景\\s*${this.NUMBER_PATTERN}(.*)$`);
+  private readonly SCENE_STRONG_PATTERN = new RegExp(`^场景\\s*${this.NUMBER_PATTERN}$`);
+  private readonly SCENE_REPLACE_PATTERN = new RegExp(
+    `^\\*\\*场景\\s*${this.NUMBER_PATTERN}\\*\\*：?`
+  );
 
   /**
    * 解析AI生成的Markdown大纲，提取结构化数据

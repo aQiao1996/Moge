@@ -11,6 +11,11 @@ export const createProjectSchema = z.object({
     })
     .min(1, '项目名称不能为空')
     .max(50, '项目名称不能超过50个字符'),
+  /**
+   * 项目类型
+   * 存字典 novel_types 的 value（如 fantasy），展示时用 getDictLabel 转中文；
+   * 是否存在由后端校验，前端不要硬编码可选值
+   */
   type: z
     .string({
       required_error: '请选择项目类型',

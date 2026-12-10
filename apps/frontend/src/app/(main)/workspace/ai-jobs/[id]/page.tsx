@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cancelAiJob, getAiJob, retryAiJob } from '@/api/workspace.api';
 import dayjs from '@/lib/dayjs';
+import { getAiJobStatusConfig, getAiProviderLabel, getAiTaskLabel } from '@/lib/ai-labels';
 import type { AiJob } from '@moge/types';
 
 type CompleteAiJob = AiJob & {
@@ -18,25 +19,6 @@ type CompleteAiJob = AiJob & {
   taskType: NonNullable<AiJob['taskType']>;
   status: NonNullable<AiJob['status']>;
 };
-
-const AI_TASK_LABELS: Record<CompleteAiJob['taskType'], string> = {
-  OUTLINE_GENERATE: '大纲生成',
-  MANUSCRIPT_CONTINUE: '续写',
-  MANUSCRIPT_POLISH: '润色',
-  MANUSCRIPT_EXPAND: '扩写',
-  CHAPTER_SUMMARIZE: '章节摘要',
-};
-
-const AI_JOB_STATUS_CONFIG: Record<CompleteAiJob['status'], { label: string; className: string }> =
-  {
-    PENDING: { label: '待入队', className: 'bg-gray-100 text-gray-600' },
-    QUEUED: { label: '排队中', className: 'bg-blue-100 text-blue-600' },
-    RUNNING: { label: '运行中', className: 'bg-amber-100 text-amber-700' },
-    SUCCESS: { label: '已完成', className: 'bg-emerald-100 text-emerald-700' },
-    FAILED: { label: '失败', className: 'bg-red-100 text-red-700' },
-    CANCELED: { label: '已取消', className: 'bg-gray-100 text-gray-500' },
-    PARTIAL_SUCCESS: { label: '部分完成', className: 'bg-cyan-100 text-cyan-700' },
-  };
 
 function isCompleteAiJob(job: AiJob | null): job is CompleteAiJob {
   return (
@@ -72,7 +54,7 @@ function formatJson(value: unknown) {
 }
 
 function StatusBadge({ status }: { status: CompleteAiJob['status'] }) {
-  const config = AI_JOB_STATUS_CONFIG[status];
+  const config = getAiJobStatusConfig(status);
 
   return <Badge className={config.className}>{config.label}</Badge>;
 }
@@ -205,12 +187,12 @@ export default function AiJobDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Bot className="h-7 w-7 text-[var(--moge-primary)]" />
               <h1 className="text-2xl font-bold text-[var(--moge-text-main)]">
-                {AI_TASK_LABELS[currentJob.taskType]}
+                {getAiTaskLabel(currentJob.taskType)}
               </h1>
               <StatusBadge status={currentJob.status} />
             </div>
             <p className="mt-2 text-sm text-[var(--moge-text-sub)]">
-              #{currentJob.id} · 创建于 {formatDate(currentJob.createdAt)}
+              创建于 {formatDate(currentJob.createdAt)}
             </p>
           </div>
         </div>
@@ -240,15 +222,18 @@ export default function AiJobDetailPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <DetailItem label="任务类型" value={AI_TASK_LABELS[currentJob.taskType]} />
-        <DetailItem label="优先级" value={`P${currentJob.priority}`} />
+        <DetailItem label="任务类型" value={getAiTaskLabel(currentJob.taskType)} />
         <DetailItem
           label="重试次数"
           value={`${currentJob.retryCount} / ${currentJob.maxRetries}`}
         />
         <DetailItem
           label="供应商"
-          value={currentJob.provider ? `${currentJob.provider} · ${currentJob.model ?? '-'}` : '-'}
+          value={
+            currentJob.provider
+              ? `${getAiProviderLabel(currentJob.provider)} · ${currentJob.model ?? '-'}`
+              : '-'
+          }
         />
       </div>
 

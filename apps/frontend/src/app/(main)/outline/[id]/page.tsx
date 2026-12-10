@@ -161,7 +161,7 @@ export default function OutlineViewPage() {
         throw new Error('创建大纲生成任务未返回任务 ID');
       }
 
-      toast.success(`大纲生成任务已创建 #${job.id}`);
+      toast.success('大纲生成任务已提交，完成后会自动刷新');
       setGenerateJobId(job.id);
     } catch (error) {
       console.error('创建大纲生成任务失败:', error);

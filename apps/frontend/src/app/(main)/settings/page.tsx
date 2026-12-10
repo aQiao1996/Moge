@@ -24,6 +24,8 @@ import Link from 'next/link';
 import ProjectDialog from './components/ProjectDialog';
 import ProjectDetailDialog from './components/ProjectDetailDialog';
 import type { CreateProjectValues, Project as ProjectType } from '@moge/types';
+import { useDictStore } from '@/stores/dictStore';
+import { getDictLabel } from '@/app/(main)/outline/utils/dictUtils';
 import {
   getProjects,
   createProject,
@@ -60,12 +62,23 @@ export default function SettingsPage() {
   const pageSize = 6;
 
   // 筛选配置
+  // 类型选项取自字典 novel_types，与项目创建下拉保持同一数据源
+  const { novelTypes, fetchNovelTypes } = useDictStore();
+
+  useEffect(() => {
+    void fetchNovelTypes();
+  }, [fetchNovelTypes]);
+
   const filterOptions: FilterOption[] = [
     {
       key: 'type',
       label: '类型',
       type: 'select',
-      options: ['仙侠', '都市', '科幻', '玄幻', '历史'],
+      options: novelTypes
+        .filter((type) => type.isEnabled)
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((type) => ({ value: type.value, label: type.label })),
       placeholder: '选择类型',
     },
   ];
@@ -277,7 +290,7 @@ export default function SettingsPage() {
             </div>
             <div className="mb-3 flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
-                {project.type}
+                {getDictLabel(novelTypes, project.type)}
               </Badge>
               <span className="flex items-center gap-1 text-xs text-[var(--moge-text-muted)]">
                 <Calendar className="h-3 w-3" />

@@ -23,6 +23,8 @@ import {
 } from '@/api/projects.api';
 import { toast } from 'sonner';
 import SettingSelectorDialog from './SettingSelectorDialog';
+import { useDictStore } from '@/stores/dictStore';
+import { getDictLabel } from '@/app/(main)/outline/utils/dictUtils';
 
 /**
  * 设定项数据接口
@@ -80,6 +82,13 @@ export default function ProjectDetailDialog({
     worlds: source.worlds || [],
     misc: source.misc || [],
   });
+
+  // 小说类型展示需要用字典 value 转中文
+  const { novelTypes, fetchNovelTypes } = useDictStore();
+
+  useEffect(() => {
+    void fetchNovelTypes();
+  }, [fetchNovelTypes]);
 
   /**
    * 设定数据,包含各分类的设定列表
@@ -469,7 +478,7 @@ export default function ProjectDetailDialog({
                     <div className="flex items-start gap-3">
                       <span className="w-20 text-sm text-[var(--moge-text-muted)]">小说类型</span>
                       <Badge variant="outline" className="text-xs">
-                        {project.type}
+                        {getDictLabel(novelTypes, project.type)}
                       </Badge>
                     </div>
                     {project.description && (

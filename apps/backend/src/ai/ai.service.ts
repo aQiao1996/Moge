@@ -9,11 +9,28 @@ import { ChatOpenAI } from '@langchain/openai';
 // 定义支持的 AI供应商类型，方便扩展
 export type AIProvider = 'gemini' | 'openai' | 'moonshot' | 'openai_compatible';
 
+/**
+ * 推理强度。
+ * `none` 是 OpenAI 兼容层（Ollama 等）的扩展值，用于彻底关闭思考模式：
+ * 本地 Qwen3.5 等混合推理模型默认会先输出思考内容，思考 token 会占满 maxTokens
+ * 导致正文为空，必须显式关闭。官方 OpenAI 接口不支持 `none`，单独透传。
+ */
+export type AIReasoningEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high';
+
+/** 允许的推理强度取值，用于环境变量校验 */
+const VALID_AI_REASONING_EFFORTS: AIReasoningEffort[] = [
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+];
+
 export interface AIStreamingDebugInfo {
   provider: string;
   modelName?: string;
   baseURL?: string;
-  reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high';
+  reasoningEffort?: AIReasoningEffort;
 }
 
 export interface AIModelRuntimeConfig {
@@ -69,9 +86,11 @@ export class AIService {
           apiKeyEnvName: 'OPENAI_COMPATIBLE_API_KEY',
           modelName: this.configService.get<string>('OPENAI_COMPATIBLE_MODEL') ?? 'gpt-5.2',
           baseURL: this.getRequiredConfig('OPENAI_COMPATIBLE_BASE_URL'),
-          maxTokens: 2000,
+          maxTokens: this.getDefaultCompatibleMaxTokens(),
           temperature: 0.6,
-          reasoningEffort: 'low', // 最低推理能力,快速推理
+          // 推理强度由 OPENAI_COMPATIBLE_REASONING_EFFORT 控制，默认 low；
+          // 本地 Ollama 等需要关闭思考时设为 none
+          reasoningEffort: this.resolveCompatibleReasoningEffort(),
         });
 
       default:
@@ -146,7 +165,7 @@ export class AIService {
           baseURL: this.getRequiredConfig('OPENAI_COMPATIBLE_BASE_URL'),
           temperature: config.temperature,
           maxTokens: config.maxTokens,
-          reasoningEffort: 'low',
+          reasoningEffort: this.resolveCompatibleReasoningEffort(),
         });
     }
   }
@@ -172,7 +191,7 @@ export class AIService {
     baseURL?: string;
     temperature?: number;
     maxTokens?: number;
-    reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high';
+    reasoningEffort?: AIReasoningEffort;
   }): BaseChatModel {
     const apiKey = this.getRequiredConfig(options.apiKeyEnvName);
 
@@ -191,12 +210,62 @@ export class AIService {
       streaming: true,
       maxTokens: options.maxTokens,
       temperature: options.temperature,
-      reasoning: options.reasoningEffort
-        ? {
-            effort: options.reasoningEffort,
-          }
-        : undefined,
+      // `none` 不在 OpenAI SDK 的类型定义内（官方只支持 minimal/low/medium/high），
+      // 但 Ollama 等兼容层支持该值来关闭思考，因此改由 modelKwargs 直接透传；
+      // 传 undefined 时 LangChain 会把 effort 归一成 null，反而让模型打开思考。
+      reasoning:
+        options.reasoningEffort && options.reasoningEffort !== 'none'
+          ? {
+              effort: options.reasoningEffort,
+            }
+          : undefined,
+      modelKwargs:
+        options.reasoningEffort === 'none'
+          ? {
+              reasoning_effort: 'none',
+            }
+          : undefined,
     });
+  }
+
+  /**
+   * 解析 OpenAI 兼容层的默认输出 token 上限。
+   * 未配置项目级 AI 配置时使用；本地 Ollama 受 num_ctx 限制，可在此调低或调高。
+   */
+  private getDefaultCompatibleMaxTokens(): number {
+    const raw = this.configService.get<string>('OPENAI_COMPATIBLE_MAX_TOKENS');
+    const parsed = Number.parseInt(raw ?? '', 10);
+
+    if (Number.isInteger(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    return 2000;
+  }
+
+  /**
+   * 解析 OpenAI 兼容层的推理强度配置。
+   * 默认 `low`（保持线上中转站原有行为）；本地 Ollama 场景把
+   * `OPENAI_COMPATIBLE_REASONING_EFFORT` 设为 `none` 可关闭思考模式。
+   */
+  private resolveCompatibleReasoningEffort(): AIReasoningEffort {
+    const raw = this.configService.get<string>('OPENAI_COMPATIBLE_REASONING_EFFORT')?.trim();
+
+    if (!raw) {
+      return 'low';
+    }
+
+    const normalized = raw.toLowerCase() as AIReasoningEffort;
+
+    if (VALID_AI_REASONING_EFFORTS.includes(normalized)) {
+      return normalized;
+    }
+
+    this.logger.warn(
+      `无效的 OPENAI_COMPATIBLE_REASONING_EFFORT 取值: ${raw}，已回退为 low（可选值: ${VALID_AI_REASONING_EFFORTS.join('/')}）`
+    );
+
+    return 'low';
   }
 
   private getRequiredConfig(key: string): string {
@@ -253,7 +322,7 @@ export class AIService {
           provider,
           modelName: this.configService.get<string>('OPENAI_COMPATIBLE_MODEL') ?? 'gpt-5.2',
           baseURL: this.configService.get<string>('OPENAI_COMPATIBLE_BASE_URL'),
-          reasoningEffort: 'low',
+          reasoningEffort: this.resolveCompatibleReasoningEffort(),
         };
     }
   }

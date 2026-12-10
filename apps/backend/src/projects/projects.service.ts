@@ -1006,12 +1006,29 @@ export class ProjectsService {
   }
 
   /**
+   * 校验项目类型是否为字典 novel_types 中的有效值
+   * 项目类型存字典 value（如 fantasy），避免前端硬编码或任意字符串写入
+   * @param type 待校验的项目类型
+   */
+  async assertProjectTypeExists(type: string): Promise<void> {
+    const dictItem = await this.prisma.dict_items.findFirst({
+      where: { categoryCode: 'novel_types', value: type },
+      select: { id: true },
+    });
+
+    if (!dictItem) {
+      throw new BadRequestException('项目类型不存在，请从类型列表中选择');
+    }
+  }
+
+  /**
    * 创建项目
    * @param userId 用户ID
    * @param data 项目创建数据
    * @returns 创建的项目
    */
   async createProject(userId: number, data: CreateProjectRequest): Promise<projects> {
+    await this.assertProjectTypeExists(data.type);
     const relations = await this.validateProjectAssociations(userId, data);
 
     return this.prisma.projects.create({
@@ -1278,6 +1295,10 @@ export class ProjectsService {
       updateData.name = data.name;
     }
     if (data.type !== undefined) {
+      // 类型未变更时不校验，避免历史数据（中文或已下线类型）无法保存其他字段
+      if (data.type !== project.type) {
+        await this.assertProjectTypeExists(data.type);
+      }
       updateData.type = data.type;
     }
     if (data.description !== undefined) {

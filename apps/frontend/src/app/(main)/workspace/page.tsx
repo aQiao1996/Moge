@@ -46,6 +46,7 @@ import {
 import { useDictStore } from '@/stores/dictStore';
 import { getDictLabel } from '@/app/(main)/outline/utils/dictUtils';
 import dayjs from '@/lib/dayjs';
+import { getAiJobStatusConfig, getAiProviderLabel, getAiTaskLabel } from '@/lib/ai-labels';
 import MogePageHeader from '@/app/components/MogePageHeader';
 import { toast } from 'sonner';
 
@@ -167,28 +168,8 @@ export default function WorkspacePage() {
     return latencyMs >= 1000 ? `${(latencyMs / 1000).toFixed(1)}s` : `${latencyMs}ms`;
   };
 
-  const getAiTaskLabel = (taskType: string) => {
-    const taskMap: Record<string, string> = {
-      MANUSCRIPT_CONTINUE: '续写',
-      MANUSCRIPT_POLISH: '润色',
-      MANUSCRIPT_EXPAND: '扩写',
-      CHAPTER_SUMMARIZE: '章节摘要',
-    };
-
-    return taskMap[taskType] ?? taskType;
-  };
-
   const getAiJobStatusBadge = (status: string) => {
-    const statusMap: Record<string, { label: string; className: string }> = {
-      PENDING: { label: '待入队', className: 'bg-gray-100 text-gray-600' },
-      QUEUED: { label: '排队中', className: 'bg-blue-100 text-blue-600' },
-      RUNNING: { label: '运行中', className: 'bg-amber-100 text-amber-700' },
-      SUCCESS: { label: '已完成', className: 'bg-emerald-100 text-emerald-700' },
-      FAILED: { label: '失败', className: 'bg-red-100 text-red-700' },
-      CANCELED: { label: '已取消', className: 'bg-gray-100 text-gray-500' },
-      PARTIAL_SUCCESS: { label: '部分完成', className: 'bg-cyan-100 text-cyan-700' },
-    };
-    const config = statusMap[status] ?? { label: status, className: 'bg-gray-100 text-gray-600' };
+    const config = getAiJobStatusConfig(status);
 
     return (
       <span className={`rounded px-2 py-0.5 text-xs font-medium ${config.className}`}>
@@ -597,11 +578,9 @@ export default function WorkspacePage() {
                       <span className="text-sm font-medium text-[var(--moge-text-main)]">
                         {getAiTaskLabel(record.taskType)}
                       </span>
-                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                        {record.status}
-                      </span>
+                      {getAiJobStatusBadge(record.status)}
                       <span className="text-xs text-[var(--moge-text-muted)]">
-                        {record.provider} · {record.model}
+                        {getAiProviderLabel(record.provider)} · {record.model}
                       </span>
                     </div>
                     <p className="mt-1 truncate text-xs text-[var(--moge-text-muted)]">
@@ -753,7 +732,9 @@ export default function WorkspacePage() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <h4 className="font-medium text-[var(--moge-text-main)]">{project.name}</h4>
-                      <p className="text-sm text-[var(--moge-text-sub)]">{project.type}</p>
+                      <p className="text-sm text-[var(--moge-text-sub)]">
+                        {getDictLabel(novelTypes, project.type)}
+                      </p>
                     </div>
                     <span className="text-xs text-[var(--moge-text-muted)]">
                       {dayjs(project.updatedAt).fromNow()}

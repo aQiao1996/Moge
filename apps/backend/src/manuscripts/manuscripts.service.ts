@@ -2072,6 +2072,14 @@ export class ManuscriptsService {
       const chain = prompt.pipe(model).pipe(new StringOutputParser());
       const result = await chain.invoke({});
 
+      // 思考型模型可能把 maxTokens 全部用于思考而正文为空，空结果不能当作候选内容保存
+      if (!result.trim()) {
+        this.logger.error(`[${params.logLabel}失败] 章节ID: ${params.chapterId}, 模型返回内容为空`);
+        throw new BadRequestException(
+          `${params.logLabel}未返回内容，请检查模型是否已开启思考模式，或调大「最大 token」后重试`
+        );
+      }
+
       this.logger.debug(
         `[${params.logLabel}完成] 章节ID: ${params.chapterId}, 生成字数: ${result.length}`
       );
@@ -2097,6 +2105,10 @@ export class ManuscriptsService {
       });
     } catch (error) {
       this.logger.error(`[${params.logLabel}失败] 章节ID: ${params.chapterId}`, error);
+      // 空内容等业务校验错误保留原始提示，不再覆盖成笼统的失败文案
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
       throw new BadRequestException(`${params.logLabel}失败，请稍后重试`);
     }
   }

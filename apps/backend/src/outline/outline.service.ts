@@ -4,6 +4,7 @@ import {
   NotFoundException,
   Logger,
   BadRequestException,
+  InternalServerErrorException,
   HttpException,
   MessageEvent,
 } from '@nestjs/common';
@@ -45,6 +46,14 @@ interface OutlineStreamErrorPayload {
     code: string;
   };
 }
+
+/**
+ * 模型返回空内容时的统一提示。
+ * 典型场景：思考型模型（如本地 Qwen3.5）把 maxTokens 全部用于思考，正文为空。
+ * 该文案同时用于抛出异常与流式错误识别，改动时需同步。
+ */
+const EMPTY_AI_OUTPUT_MESSAGE =
+  '模型未返回内容（输出为空），请检查模型是否开启了思考模式，或调大「最大 token」后重试';
 
 interface NormalizedOutlineStreamError {
   name?: string;
@@ -101,7 +110,8 @@ const getDefaultOutlineAiConfig = (): OutlineAiConfig => ({
   provider: 'openai_compatible',
   model: process.env.OPENAI_COMPATIBLE_MODEL || 'gpt-5.2',
   temperature: 0.6,
-  maxTokens: 2000,
+  // 未配置项目级 AI 配置时的兜底值，可用 OPENAI_COMPATIBLE_MAX_TOKENS 覆盖
+  maxTokens: Number.parseInt(process.env.OPENAI_COMPATIBLE_MAX_TOKENS ?? '', 10) || 2000,
   defaultOutlinePresetId: null,
 });
 const SYSTEM_DEFAULT_OUTLINE_PROMPT_CODE = 'system-default-outline-generate';
@@ -815,6 +825,16 @@ export class OutlineService extends BaseService {
       return null;
     }
 
+    // 模型返回空内容：单独识别，避免落到 500 分支被误报为「服务不可用」
+    if (this.messageIncludes(normalizedError.message, [EMPTY_AI_OUTPUT_MESSAGE])) {
+      return {
+        error: {
+          message: EMPTY_AI_OUTPUT_MESSAGE,
+          code: 'AI_EMPTY_OUTPUT',
+        },
+      };
+    }
+
     if (
       signal.reason === 'timeout' ||
       normalizedError.name === 'TimeoutError' ||
@@ -1242,6 +1262,13 @@ export class OutlineService extends BaseService {
     this.logger.debug(
       `[自动保存] 大纲ID: ${outlineId}, 用户ID: ${userId}, 内容长度: ${content.length}`
     );
+
+    // 空内容不能当作成功保存：思考型模型可能把 token 全用在思考上而正文为空，
+    // 若直接落库会留下一条空白大纲且任务显示成功，因此在此中断并交由上层标记失败。
+    if (!content.trim()) {
+      this.logger.error(`[自动保存失败] 大纲ID: ${outlineId}, 用户ID: ${userId}, 模型返回内容为空`);
+      throw new InternalServerErrorException(EMPTY_AI_OUTPUT_MESSAGE);
+    }
 
     try {
       const parsedStructure = await this.markdownParser.parseOutlineMarkdown(content);

@@ -16,6 +16,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { cancelAiJob, getAiJobs, retryAiJob, type WorkspaceAiJob } from '@/api/workspace.api';
 import dayjs from '@/lib/dayjs';
+import { AI_JOB_STATUS_CONFIG, getAiJobStatusConfig, getAiTaskLabel } from '@/lib/ai-labels';
 import type { AiJobStatus, AiTaskType } from '@moge/types';
 
 type CompleteAiJob = WorkspaceAiJob & {
@@ -24,41 +25,16 @@ type CompleteAiJob = WorkspaceAiJob & {
   status: AiJobStatus;
 };
 
-const AI_TASK_LABELS: Record<AiTaskType, string> = {
-  OUTLINE_GENERATE: '大纲生成',
-  MANUSCRIPT_CONTINUE: '续写',
-  MANUSCRIPT_POLISH: '润色',
-  MANUSCRIPT_EXPAND: '扩写',
-  CHAPTER_SUMMARIZE: '章节摘要',
-};
-
 const AI_JOB_STATUS_OPTIONS: Array<{ value: AiJobStatus | 'ALL'; label: string }> = [
   { value: 'ALL', label: '全部状态' },
-  { value: 'PENDING', label: '待入队' },
-  { value: 'QUEUED', label: '排队中' },
-  { value: 'RUNNING', label: '运行中' },
-  { value: 'SUCCESS', label: '已完成' },
-  { value: 'FAILED', label: '失败' },
-  { value: 'CANCELED', label: '已取消' },
-  { value: 'PARTIAL_SUCCESS', label: '部分完成' },
+  ...(Object.keys(AI_JOB_STATUS_CONFIG) as AiJobStatus[]).map((status) => ({
+    value: status,
+    label: getAiJobStatusConfig(status).label,
+  })),
 ];
 
-const AI_JOB_STATUS_CONFIG: Record<AiJobStatus, { label: string; className: string }> = {
-  PENDING: { label: '待入队', className: 'bg-gray-100 text-gray-600' },
-  QUEUED: { label: '排队中', className: 'bg-blue-100 text-blue-600' },
-  RUNNING: { label: '运行中', className: 'bg-amber-100 text-amber-700' },
-  SUCCESS: { label: '已完成', className: 'bg-emerald-100 text-emerald-700' },
-  FAILED: { label: '失败', className: 'bg-red-100 text-red-700' },
-  CANCELED: { label: '已取消', className: 'bg-gray-100 text-gray-500' },
-  PARTIAL_SUCCESS: { label: '部分完成', className: 'bg-cyan-100 text-cyan-700' },
-};
-
-function getAiTaskLabel(taskType: AiTaskType) {
-  return AI_TASK_LABELS[taskType];
-}
-
 function StatusBadge({ status }: { status: AiJobStatus }) {
-  const config = AI_JOB_STATUS_CONFIG[status];
+  const config = getAiJobStatusConfig(status);
 
   return (
     <span className={`rounded px-2 py-0.5 text-xs font-medium ${config.className}`}>
@@ -223,9 +199,6 @@ export default function AiJobsPage() {
                       {getAiTaskLabel(job.taskType)}
                     </span>
                     <StatusBadge status={job.status} />
-                    <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-                      P{job.priority}
-                    </span>
                   </div>
                   <p className="truncate text-sm text-[var(--moge-text-sub)]">
                     {formatRelation(job)}

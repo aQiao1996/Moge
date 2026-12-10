@@ -217,8 +217,8 @@ export default function ManuscriptEditPage() {
 
     try {
       setSummaryJobCreating(true);
-      const response = await createChapterSummaryJob(Number(chapterId));
-      toast.success(`摘要生成任务已创建 #${response.data.id}`);
+      await createChapterSummaryJob(Number(chapterId));
+      toast.success('摘要生成任务已提交，完成后会自动更新到这里');
     } catch (error) {
       console.error('Create chapter summary job error:', error);
     } finally {
