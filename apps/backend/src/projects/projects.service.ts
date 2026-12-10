@@ -49,7 +49,7 @@ type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
 const DEFAULT_AI_CONFIG = {
   provider: 'openai_compatible',
-  model: 'gpt-5.2',
+  model: process.env.OPENAI_COMPATIBLE_MODEL || 'gpt-5.2',
   temperature: new PrismaNamespace.Decimal('0.60'),
   maxTokens: 2000,
   defaultContinuePresetId: null,

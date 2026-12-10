@@ -132,7 +132,7 @@ export interface LoadedManuscriptAiContext extends ManuscriptAiContextResult {
 
 const DEFAULT_MANUSCRIPT_AI_CONFIG: ManuscriptAiConfig = {
   provider: 'openai_compatible',
-  model: 'gpt-5.2',
+  model: process.env.OPENAI_COMPATIBLE_MODEL || 'gpt-5.2',
   temperature: 0.6,
   maxTokens: 2000,
   enableCharacterContext: true,

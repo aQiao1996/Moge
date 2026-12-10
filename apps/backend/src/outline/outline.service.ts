@@ -92,13 +92,18 @@ interface TransactionLock {
 }
 
 const OUTLINE_LOCK_NAMESPACE = 2001;
-const DEFAULT_OUTLINE_AI_CONFIG: OutlineAiConfig = {
+
+/**
+ * 默认 AI 配置。模型名优先取环境变量 OPENAI_COMPATIBLE_MODEL，
+ * 未配置时回退到 'gpt-5.2'，以兼容既有部署。
+ */
+const getDefaultOutlineAiConfig = (): OutlineAiConfig => ({
   provider: 'openai_compatible',
-  model: 'gpt-5.2',
+  model: process.env.OPENAI_COMPATIBLE_MODEL || 'gpt-5.2',
   temperature: 0.6,
   maxTokens: 2000,
   defaultOutlinePresetId: null,
-};
+});
 const SYSTEM_DEFAULT_OUTLINE_PROMPT_CODE = 'system-default-outline-generate';
 
 @Injectable()
@@ -1135,18 +1140,20 @@ export class OutlineService extends BaseService {
       defaultOutlinePresetId?: number | null;
     } | null
   ): OutlineAiConfig {
+    const defaults = getDefaultOutlineAiConfig();
+
     if (!config) {
-      return DEFAULT_OUTLINE_AI_CONFIG;
+      return defaults;
     }
 
     return {
       provider: this.toAiProvider(config.provider),
-      model: config.model ?? DEFAULT_OUTLINE_AI_CONFIG.model,
+      model: config.model ?? defaults.model,
       temperature:
         config.temperature === undefined || config.temperature === null
-          ? DEFAULT_OUTLINE_AI_CONFIG.temperature
+          ? defaults.temperature
           : Number(config.temperature),
-      maxTokens: config.maxTokens ?? DEFAULT_OUTLINE_AI_CONFIG.maxTokens,
+      maxTokens: config.maxTokens ?? defaults.maxTokens,
       defaultOutlinePresetId: config.defaultOutlinePresetId ?? null,
     };
   }
@@ -1161,7 +1168,7 @@ export class OutlineService extends BaseService {
       return provider;
     }
 
-    return DEFAULT_OUTLINE_AI_CONFIG.provider;
+    return getDefaultOutlineAiConfig().provider;
   }
 
   private toAiModelRuntimeConfig(config: OutlineAiConfig): AIModelRuntimeConfig {
